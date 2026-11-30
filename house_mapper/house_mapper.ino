@@ -67,6 +67,15 @@
 // ============================================================================
 // A. CONFIG  -  every tunable lives here
 // ============================================================================
+// Lines tagged "EDIT THESE" are the ones a student is expected to change for
+// their own robot. Everything else is a sensible default you CAN tune.
+// The key groups the spec asks for are all below:
+//   timing intervals ...... A3 (ping/echo), A5 (servo), A7 (safety),
+//                           A9 (decision/drive), A11 (battery), A12 (serial)
+//   filter length ......... A4 (FILTER_DEFAULT_N = median-of-3)
+//   cell size ............. A8 (CELL_CM = 15 cm, GRID_W/H)
+// Every constant here is used in THIS file (no "used in later segments"
+// items remain - the whole system is in this one sketch).
 
 // ---------------------------------------------------------------- A1. PINS
 // >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>  EDIT THESE  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
@@ -96,16 +105,18 @@
 #endif
 
 // ---------------------------------------------------------------- A2. MOTORS
-#define LEFT_MOTOR_INVERT    0     // set 1 if left side drives backwards
-#define RIGHT_MOTOR_INVERT   0     // set 1 if right side drives backwards
+#define LEFT_MOTOR_INVERT    0     // set 1 if left side drives backwards  // EDIT THESE
+#define RIGHT_MOTOR_INVERT   0     // set 1 if right side drives backwards  // EDIT THESE
 const int16_t MOTOR_MAX_PWM       = 255;
-const int16_t MOTOR_DEADBAND_PWM  = 70;   // below this the motors just hum
+const int8_t  MOTOR_TRIM_DEFAULT  = 0;    // +N = more power LEFT / less RIGHT  // EDIT THESE
+const int8_t  MOTOR_TRIM_LIMIT    = 20;   // TRIM command accepts -20..+20
+const int16_t MOTOR_DEADBAND_PWM  = 70;   // below this the motors just hum  // EDIT THESE
                                           // (pose model treats it as 0)
 
 // Dead-reckoning calibration (measure with CALIBRATE, then edit here).
-const int16_t CAL_PWM               = 180;   // PWM used when calibrating
-const float   CM_PER_SEC_AT_CAL_PWM = 30.0;  // straight speed at CAL_PWM
-const float   DEG_PER_SEC_TURN      = 90.0;  // spin-in-place rate at CAL_PWM
+const int16_t CAL_PWM               = 180;   // PWM used when calibrating  // EDIT THESE
+const float   CM_PER_SEC_AT_CAL_PWM = 30.0;  // straight speed at CAL_PWM  // EDIT THESE
+const float   DEG_PER_SEC_TURN      = 90.0;  // spin-in-place rate at CAL_PWM  // EDIT THESE
 // Speeds at other PWMs are scaled linearly: speed = k * pwm / CAL_PWM.
 // (Real motors are not linear - calibrate at the PWM you actually use.)
 
@@ -116,22 +127,30 @@ const uint8_t  US_PER_CM         = 58;   // round-trip microseconds per cm
 const int16_t  RANGE_MIN_CM      = 3;    // closer = garbage on HC-SR04
 const int16_t  RANGE_MAX_CM      = 400;  // farther = treated as "no echo"
 const int16_t  MAP_MAX_RANGE_CM  = 250;  // hits beyond this are not trusted
-const int16_t  SENSOR_OFFSET_CM  = 8;    // sensor ahead of robot centre
+const int16_t  SENSOR_OFFSET_CM  = 8;    // sensor ahead of robot centre  // EDIT THESE
 const uint8_t  WARMUP_READINGS   = 6;    // boot readings through the pipeline
 
 // ---------------------------------------------------------------- A4. FILTER
 const uint8_t  FILTER_MAX_SAMPLES = 5;   // buffer size (max samples/angle)
-const uint8_t  FILTER_DEFAULT_N   = 3;   // median-of-3 default
+const uint8_t  FILTER_DEFAULT_N   = 3;   // median-of-3 default  // EDIT THESE
 const int16_t  SPREAD_REJECT_CM   = 40;  // quality profile: samples that
                                          // disagree more than this = discard
 const uint8_t  FORWARD_RING_SIZE  = 3;   // rolling median for forward guard
 
 // ---------------------------------------------------------------- A5. SERVO
-const int8_t   SERVO_CENTER_DEG   = 90;  // servo command that points FORWARD
-const int8_t   SERVO_DIR          = 1;   // -1 if +angle turns the sensor right
-const int8_t   SERVO_TRIM_DEG     = 0;   // fine trim so 0 deg = dead ahead
-const uint16_t SERVO_MIN_US       = 544; // widen/narrow for a full 180 deg
-const uint16_t SERVO_MAX_US       = 2400;
+// ANGLE CONVENTION (read this once):
+//   Everywhere in this sketch a servo angle is ROBOT-RELATIVE degrees:
+//       0 deg = straight ahead,  +90 = full LEFT,  -90 = full RIGHT.
+//   The hobby servo itself takes 0..180 with 90 at its middle, so
+//       servo_command = SERVO_CENTER_DEG + SERVO_DIR * angle + SERVO_TRIM_DEG
+//   "Force to 0 deg" (centerServo) therefore sends servo command 90.
+//   Mount the sensor so that command 90 looks straight ahead, then use
+//   SERVO_TRIM_DEG for the last few degrees.
+const int8_t   SERVO_CENTER_DEG   = 90;  // servo command that points FORWARD  // EDIT THESE
+const int8_t   SERVO_DIR          = 1;   // -1 if +angle turns the sensor right  // EDIT THESE
+const int8_t   SERVO_TRIM_DEG     = 0;   // fine trim so 0 deg = dead ahead  // EDIT THESE
+const uint16_t SERVO_MIN_US       = 544; // widen/narrow for a full 180 deg  // EDIT THESE
+const uint16_t SERVO_MAX_US       = 2400;  // EDIT THESE
 const uint8_t  SERVO_MS_PER_DEG   = 2;   // travel time estimate (SG90 ~1.7)
 const uint8_t  SERVO_SETTLE_MS    = 30;  // wait after travel before pinging
 const int8_t   PAN_MIN_DEG        = -90; // robot-relative; + = LEFT (CCW)
@@ -153,9 +172,9 @@ const uint16_t SAFETY_HARD_MARGIN_MS = 250; // forward data older than
                                          // interval+margin -> motors paused
 
 // ---------------------------------------------------------------- A8. MAP
-const uint8_t  CELL_CM   = 15;           // default 15 cm cells
-const uint8_t  GRID_W    = 40;           // cells  (40 x 15 cm = 6 m)
-const uint8_t  GRID_H    = 40;
+const uint8_t  CELL_CM   = 15;           // default 15 cm cells  // EDIT THESE
+const uint8_t  GRID_W    = 40;           // cells  (40 x 15 cm = 6 m)  // EDIT THESE
+const uint8_t  GRID_H    = 40;  // EDIT THESE
 const uint8_t  GRID_ORIGIN_X = GRID_W / 2;   // home cell (robot starts here)
 const uint8_t  GRID_ORIGIN_Y = GRID_H / 2;
 const uint16_t GRID_CELLS = (uint16_t)GRID_W * GRID_H;
@@ -176,8 +195,8 @@ const int16_t  LANE_MAX_CM           = 60;
 const float    LANE_WIDTH_FRACTION   = 0.4;  // lane = side_reach x fraction
 const uint8_t  LANE_MAX_FAILS        = 2;
 // Wall-follow
-const int8_t   WALL_SIDE             = -1;   // -1 = wall on RIGHT, +1 = LEFT
-const int16_t  WALL_TARGET_CM        = 25;
+const int8_t   WALL_SIDE             = -1;   // -1 = wall on RIGHT, +1 = LEFT  // EDIT THESE
+const int16_t  WALL_TARGET_CM        = 25;  // EDIT THESE
 const int16_t  WALL_LOST_CM          = 70;
 const float    WALL_KP               = 2.0;  // PWM per cm of error
 const int16_t  WALL_MAX_CORR_PWM     = 60;
@@ -207,6 +226,9 @@ const uint16_t CAL_SPIN_MS            = 1000;// spin run at CAL_PWM
 const uint16_t CAL_SETTLE_MS          = 400; // wait after stopping
 const int16_t  CAL_MIN_WALL_CM        = 110; // wall must be this far ahead...
 const int16_t  CAL_MAX_WALL_CM        = 250; // ...but not farther than this
+const uint16_t CAL_BURST_MIN_MS       = 200; // CAL_STRAIGHT / CAL_TURN limits
+const uint16_t CAL_BURST_MAX_MS       = 5000;
+const uint8_t  CAL_READINGS           = 3;   // before/after readings to average
 
 // ---------------------------------------------------------------- A10. PROFILES
 struct ProfileParams {
@@ -221,15 +243,15 @@ struct ProfileParams {
   int16_t  noEchoFreeCm;     // no echo -> assume free this far (0 = never)
   bool     panEachLeg;       // stop-and-pan between legs (quality only)
 };
-const ProfileParams PROFILE_SPEED_PARAMS   = {180, 170, FILTER_DEFAULT_N, 30, true,  45, 25, 450, 100, false};
-const ProfileParams PROFILE_QUALITY_PARAMS = {140, 140, 5, 10, false, 90, 30, 700,  60, true };
+const ProfileParams PROFILE_SPEED_PARAMS   = {180, 170, FILTER_DEFAULT_N, 30, true,  45, 25, 450, 100, false};  // EDIT THESE
+const ProfileParams PROFILE_QUALITY_PARAMS = {140, 140, 5, 10, false, 90, 30, 700,  60, true };  // EDIT THESE
 
 // ---------------------------------------------------------------- A11. BATTERY
 const float    ADC_REF_V           = 5.0;
-const float    DIVIDER_R_TOP       = 20000.0; // battery+ -> R_TOP -> A0
-const float    DIVIDER_R_BOTTOM    = 10000.0; // A0 -> R_BOTTOM -> GND  (max 15 V)
-const float    BATTERY_LOW_V       = 6.8;     // 2S Li-ion: warn
-const float    BATTERY_CRITICAL_V  = 6.2;     // stop motors, refuse to start
+const float    DIVIDER_R_TOP       = 20000.0; // battery+ -> R_TOP -> A0  // EDIT THESE
+const float    DIVIDER_R_BOTTOM    = 10000.0; // A0 -> R_BOTTOM -> GND  (max 15 V)  // EDIT THESE
+const float    BATTERY_LOW_V       = 6.8;     // 2S Li-ion: warn  // EDIT THESE
+const float    BATTERY_CRITICAL_V  = 6.2;     // stop motors, refuse to start  // EDIT THESE
 const float    BATTERY_ABSENT_V    = 1.0;     // below = USB only, no pack
 const uint16_t BATTERY_INTERVAL_MS = 1000;
 const float    BATTERY_EMA_ALPHA   = 0.2;
@@ -245,7 +267,7 @@ const uint8_t  LED_BLINK_MS       = 250;
 // B. TYPES + GLOBAL STATE
 // ============================================================================
 enum Mode : uint8_t { MODE_IDLE, MODE_LAWN, MODE_WALL, MODE_FRONTIER, MODE_SCAN,
-                      MODE_HOME, MODE_CALIBRATE };
+                      MODE_HOME, MODE_CALIBRATE, MODE_CAL_STRAIGHT, MODE_CAL_TURN };
 enum ProfileId : uint8_t { PROFILE_SPEED, PROFILE_QUALITY };
 enum ScanPurpose : uint8_t { PURPOSE_IDLE, PURPOSE_SAFETY, PURPOSE_PAN, PURPOSE_SWEEP };
 enum ActionType : uint8_t { ACT_NONE, ACT_DRIVE, ACT_SPIN, ACT_ARC };
@@ -284,6 +306,9 @@ struct ScannerState {
   bool          sampling;      // collecting samples at currentDeg
   ScanPurpose   purpose;
   bool          sweepLeft;     // alternate sweep side
+  bool          manualHold;    // P <angle>: hold this angle while IDLE
+  int8_t        manualDeg;
+  bool          reportNext;    // print the next reading (after P)
 } scanner;
 
 struct PanState {
@@ -367,6 +392,9 @@ unsigned long lastStatusMs = 0, lastBatteryMs = 0, lastDecisionMs = 0, lastLedMs
 // ============================================================================
 
 // ---- C1. Motors -------------------------------------------------------------
+// Motor primitives only SET THE HARDWARE AND RETURN. They never wait; timing
+// (how long to drive/turn) is done by the action layer with millis().
+int8_t motorTrim = MOTOR_TRIM_DEFAULT;    // runtime copy, changed by TRIM
 // Drive one side of the H-bridge with a signed PWM (-255..255).
 void writeMotorSide(uint8_t pwmPin, uint8_t in1, uint8_t in2, int16_t pwm, bool invert) {
   if (invert) pwm = -pwm;
@@ -380,13 +408,22 @@ void servicePose(unsigned long now);   // forward declaration (section D)
 
 // Apply PWM to both sides. Pose is integrated FIRST so the old speeds are
 // credited for the time they were actually running.
+// TRIM balances the sides: +trim adds power to the left, removes it from the
+// right (magnitudes only, so it works the same driving forward or backward).
+int16_t trimmed(int16_t pwm, int8_t delta) {
+  if (pwm == 0) return 0;
+  return (pwm > 0) ? pwm + delta : pwm - delta;
+}
+
 void applyMotors(int16_t left, int16_t right) {
   servicePose(millis());
-  motorOut.left = left;
+  motorOut.left = left;              // pose model uses the untrimmed request
   motorOut.right = right;
-  writeMotorSide(PIN_LEFT_PWM, PIN_LEFT_IN1, PIN_LEFT_IN2, left, LEFT_MOTOR_INVERT);
-  writeMotorSide(PIN_RIGHT_PWM, PIN_RIGHT_IN1, PIN_RIGHT_IN2, right, RIGHT_MOTOR_INVERT);
+  writeMotorSide(PIN_LEFT_PWM, PIN_LEFT_IN1, PIN_LEFT_IN2, trimmed(left, motorTrim), LEFT_MOTOR_INVERT);
+  writeMotorSide(PIN_RIGHT_PWM, PIN_RIGHT_IN1, PIN_RIGHT_IN2, trimmed(right, -motorTrim), RIGHT_MOTOR_INVERT);
 }
+
+void stopMotors() { applyMotors(0, 0); }   // primitive: set hardware, return
 
 void initMotorsSafe() {
   pinMode(PIN_LEFT_PWM, OUTPUT);  pinMode(PIN_LEFT_IN1, OUTPUT);  pinMode(PIN_LEFT_IN2, OUTPUT);
@@ -403,14 +440,26 @@ uint16_t servoTravelMs(int8_t fromDeg, int8_t toDeg) {
   return (uint16_t)abs(toDeg - fromDeg) * SERVO_MS_PER_DEG + SERVO_SETTLE_MS;
 }
 
-// Point the sensor at a robot-relative angle (0 = forward, + = left).
-void commandServo(int8_t relDeg, unsigned long now) {
-  relDeg = constrain(relDeg, PAN_MIN_DEG, PAN_MAX_DEG);
-  scanner.readyMs = now + servoTravelMs(scanner.currentDeg, relDeg);
-  scanner.currentDeg = relDeg;
-  int16_t cmd = SERVO_CENTER_DEG + SERVO_DIR * relDeg + SERVO_TRIM_DEG;
+// PUBLIC SERVO API --------------------------------------------------------
+// setServoAngle(angle): angle is ROBOT-RELATIVE degrees, -90..+90
+//   (0 = straight ahead, + = left). Sends the command and returns at once;
+//   scanner.readyMs records when the servo should have arrived + settled.
+void setServoAngle(int8_t angle) {
+  angle = constrain(angle, PAN_MIN_DEG, PAN_MAX_DEG);
+  scanner.readyMs = millis() + servoTravelMs(scanner.currentDeg, angle);
+  scanner.currentDeg = angle;
+  int16_t cmd = SERVO_CENTER_DEG + SERVO_DIR * angle + SERVO_TRIM_DEG;
   panServo.write(constrain(cmd, 0, 180));
 }
+
+// centerServo(): force the sensor to 0 deg (straight ahead = servo cmd 90).
+void centerServo() { setServoAngle(0); }
+
+// Has the servo had time to reach its last commanded angle?
+bool servoSettled() { return (long)(millis() - scanner.readyMs) >= 0; }
+
+// Scheduler wrapper (kept so the scheduler reads naturally).
+void commandServo(int8_t relDeg, unsigned long now) { (void)now; setServoAngle(relDeg); }
 
 // ---- C3. Ultrasonic (interrupt-driven, never blocks) -----------------------
 // ISR on ECHO CHANGE: rising edge stamps the start, falling edge the width.
@@ -671,7 +720,12 @@ void processReading(int8_t relDeg, int16_t cm, ScanPurpose purpose, unsigned lon
   updateSideCache(relDeg, cm, now);
   mapUpdateFromReading(relDeg, cm);                         // MAP stage
   if (purpose == PURPOSE_PAN) advancePan(cm);
-  if (mode == MODE_CALIBRATE) calibrationOnReading(relDeg, cm);
+  if (mode == MODE_CALIBRATE || mode == MODE_CAL_STRAIGHT) calibrationOnReading(relDeg, cm);
+  if (scanner.reportNext && relDeg == scanner.manualDeg) {   // reading AT the P angle
+    scanner.reportNext = false;
+    Serial.print(F("PING angle=")); Serial.print(relDeg);
+    Serial.print(F(" cm=")); Serial.println(cm);       // -1 no echo, -2 invalid
+  }
   sensor.totalReadings++;
 }
 
@@ -734,6 +788,7 @@ void chooseNextScanTarget(unsigned long now) {
 
   if (pan.active)                        { deg = pan.nextDeg; purpose = PURPOSE_PAN; }
   else if (moving || action.type == ACT_ARC) { deg = nextSweepAngle(); purpose = PURPOSE_SWEEP; }
+  else if (scanner.manualHold && mode == MODE_IDLE) deg = scanner.manualDeg;   // P <angle>
 
   if (moving && purpose != PURPOSE_IDLE && abs(deg) > FORWARD_CONE_DEG) {
     uint32_t age = now - fwd.timeMs;
@@ -892,6 +947,7 @@ void enterMode(Mode m) {
   stopAction(RES_ABORTED);
   pan.active = false; pan.finished = false;
   memset(&mv, 0, sizeof(mv));
+  scanner.manualHold = false;                         // leave any P <angle> hold
   mv.turnSign = 1;
   mv.lastDumpMs = millis();
   mv.startX = pose.x; mv.startY = pose.y; mv.startOdom = pose.odomCm;
@@ -1129,12 +1185,16 @@ void tickHome() {
 // 2) drives CAL_DRIVE_MS at CAL_PWM; wall distance before/after -> cm/s
 // 3) spins CAL_SPIN_MS at CAL_PWM; YOU measure the angle -> deg/s
 enum { C_START, C_NOISE, C_DRIVE, C_SETTLE, C_POST, C_SPIN, C_SPIN_WAIT };
+enum { CS_START, CS_PRE, CS_DRIVE, CS_SETTLE, CS_POST };   // CAL_STRAIGHT
+enum { CT_START, CT_SPIN };                                // CAL_TURN
 
 void resetCalStats() { mv.calSum = 0; mv.calCount = 0; mv.calMin = 32767; mv.calMax = -1; }
 
 // Pipeline hook: collect forward readings while the robot is still.
 void calibrationOnReading(int8_t relDeg, int16_t cm) {
-  if ((sub != C_NOISE && sub != C_POST) || abs(relDeg) > FORWARD_CONE_DEG || cm < 0) return;
+  bool collecting = (mode == MODE_CALIBRATE) ? (sub == C_NOISE || sub == C_POST)
+                                             : (sub == CS_PRE || sub == CS_POST);
+  if (!collecting || abs(relDeg) > FORWARD_CONE_DEG || cm < 0) return;
   mv.calSum += cm; mv.calCount++;
   mv.calMin = min(mv.calMin, cm); mv.calMax = max(mv.calMax, cm);
 }
@@ -1196,6 +1256,65 @@ void tickCalibrate(unsigned long now) {
   }
 }
 
+// ---- G6b. Quick Serial calibration tools ------------------------------------
+// CAL_STRAIGHT <ms>: average CAL_READINGS forward distances, drive straight
+//   at CAL_PWM for <ms> (timed with millis, safety guard still active),
+//   settle, measure again, print before/after and the cm/s estimate.
+// CAL_TURN <ms>: pivot left at CAL_PWM for <ms>; the student measures the
+//   angle and computes DEG_PER_SEC_TURN = angle * 1000 / ms.
+// TRIM <-20..20>: handled in handleCommand(); balances left/right PWM.
+uint16_t calBurstMs = CAL_DRIVE_MS;       // set by the command argument
+
+void tickCalStraight(unsigned long now) {
+  switch (sub) {
+    case CS_START: resetCalStats(); sub = CS_PRE; break;
+    case CS_PRE:
+      if (mv.calCount < CAL_READINGS) break;
+      mv.calPreCm = (float)mv.calSum / mv.calCount;
+      Serial.print(F("CAL_STRAIGHT before_cm=")); Serial.println(mv.calPreCm, 1);
+      mv.calStartMs = now;
+      startAction(ACT_DRIVE, CAL_PWM, CAL_PWM, calBurstMs);
+      sub = CS_DRIVE;
+      break;
+    case CS_DRIVE:
+      if (!actionIdle()) break;
+      if (action.result == RES_BLOCKED) Serial.println(F("CAL_STRAIGHT note=stopped_early_obstacle"));
+      mv.calStartMs = now - mv.calStartMs;            // reuse: elapsed ms
+      mv.timerMs = now; sub = CS_SETTLE;
+      break;
+    case CS_SETTLE: if (now - mv.timerMs >= CAL_SETTLE_MS) { resetCalStats(); sub = CS_POST; } break;
+    case CS_POST: {
+      if (mv.calCount < CAL_READINGS) break;
+      float post = (float)mv.calSum / mv.calCount;
+      float cmps = (mv.calPreCm - post) * 1000.0 / max(mv.calStartMs, 1UL);
+      Serial.print(F("CAL_STRAIGHT after_cm=")); Serial.print(post, 1);
+      Serial.print(F(" moved_cm=")); Serial.print(mv.calPreCm - post, 1);
+      Serial.print(F(" ms=")); Serial.print(mv.calStartMs);
+      Serial.print(F(" pwm=")); Serial.print(CAL_PWM);
+      Serial.print(F(" cm_per_s=")); Serial.println(cmps, 1);
+      Serial.println(F("CAL_STRAIGHT tip: if it curved, use TRIM; send SET_CMPS <cm_per_s> to apply"));
+      finishMode(F("CAL_STRAIGHT_DONE"));
+      break;
+    }
+  }
+}
+
+void tickCalTurn() {
+  switch (sub) {
+    case CT_START:
+      startAction(ACT_SPIN, -CAL_PWM, CAL_PWM, calBurstMs);   // pivot left
+      sub = CT_SPIN;
+      break;
+    case CT_SPIN:
+      if (!actionIdle()) break;
+      Serial.print(F("CAL_TURN ms=")); Serial.print(calBurstMs);
+      Serial.print(F(" pwm=")); Serial.print(CAL_PWM);
+      Serial.println(F(" -> measure angle; DEG_PER_SEC_TURN = angle*1000/ms ; send SET_DPS <value>"));
+      finishMode(F("CAL_TURN_DONE"));
+      break;
+  }
+}
+
 // ---- G7. Decision dispatcher ------------------------------------------------
 bool isExploring() { return mode == MODE_LAWN || mode == MODE_WALL || mode == MODE_FRONTIER || mode == MODE_SCAN; }
 
@@ -1210,6 +1329,8 @@ void serviceDecision(unsigned long now) {
     case MODE_SCAN:      tickStopAndScan(); break;
     case MODE_HOME:      tickHome(); break;
     case MODE_CALIBRATE: tickCalibrate(now); break;
+    case MODE_CAL_STRAIGHT: tickCalStraight(now); break;
+    case MODE_CAL_TURN:  tickCalTurn(); break;
     default: break;
   }
   if (isExploring() && now - mv.lastDumpMs >= AUTO_DUMP_INTERVAL_MS) {   // periodic map
@@ -1229,6 +1350,8 @@ void printModeName(Mode m) {
     case MODE_SCAN:      Serial.print(F("SCAN")); break;
     case MODE_HOME:      Serial.print(F("HOME")); break;
     case MODE_CALIBRATE: Serial.print(F("CALIBRATE")); break;
+    case MODE_CAL_STRAIGHT: Serial.print(F("CAL_STRAIGHT")); break;
+    case MODE_CAL_TURN:  Serial.print(F("CAL_TURN")); break;
     default:             Serial.print(F("IDLE")); break;
   }
 }
@@ -1255,6 +1378,7 @@ void printStatus() {
   Serial.print(F(" bat="));      Serial.print(battery.volts, 2);
   Serial.print(F(" pwmL="));     Serial.print(motorOut.left);
   Serial.print(F(" pwmR="));     Serial.print(motorOut.right);
+  Serial.print(F(" trim="));     Serial.print(motorTrim);
   Serial.print(F(" reads="));    Serial.print(sensor.totalReadings);
   Serial.print(F(" ram="));      Serial.println(freeRam());
 }
@@ -1300,6 +1424,7 @@ void serviceMapDump() {
 void printHelp() {
   Serial.println(F("HELP commands: START_MODE_LAWN|WALL|FRONTIER|SCAN (or _1.._4), SET_PROFILE_SPEED|QUALITY,"));
   Serial.println(F("HELP  STOP, DUMP_MAP, GO_HOME, CALIBRATE, REPORT_STATUS, FORCE_PAN,"));
+  Serial.println(F("HELP  CAL_STRAIGHT <ms>, CAL_TURN <ms>, TRIM <-20..20>, P <angle -90..90>,"));
   Serial.println(F("HELP  CLEAR_MAP, RESET_POSE, SET_CMPS <cm/s>, SET_DPS <deg/s>, HELP"));
 }
 
@@ -1317,6 +1442,32 @@ void requestMode(Mode m) {
 bool cmdIs(const char *cmd, const char *pgmName) { return strcmp_P(cmd, pgmName) == 0; }
 bool cmdStarts(const char *cmd, const char *pgmName) { return strncmp_P(cmd, pgmName, strlen_P(pgmName)) == 0; }
 
+// CAL_STRAIGHT / CAL_TURN: parse "<ms>" (default CAL_DRIVE_MS / CAL_SPIN_MS).
+void startCalBurst(Mode m, const char *arg, uint16_t defMs) {
+  long ms = atol(arg);
+  calBurstMs = (ms <= 0) ? defMs : (uint16_t)constrain(ms, (long)CAL_BURST_MIN_MS, (long)CAL_BURST_MAX_MS);
+  requestMode(m);
+}
+
+// TRIM <-20..20>
+void setTrim(const char *arg) {
+  motorTrim = (int8_t)constrain(atoi(arg), -MOTOR_TRIM_LIMIT, MOTOR_TRIM_LIMIT);
+  Serial.print(F("TRIM now=")); Serial.print(motorTrim);
+  Serial.println(F(" (+ = more left power). Copy to MOTOR_TRIM_DEFAULT to keep it."));
+}
+
+// P <angle>: point the sensor (robot-relative -90..90) and report one reading.
+// Only while IDLE; P 0 (or any mode start) returns to normal scanning.
+void pointSensor(const char *arg) {
+  if (mode != MODE_IDLE) { Serial.println(F("ERR P_ONLY_WHEN_IDLE (send STOP first)")); return; }
+  int8_t a = (int8_t)constrain(atoi(arg), PAN_MIN_DEG, PAN_MAX_DEG);
+  scanner.manualHold = (a != 0);
+  scanner.manualDeg = a;
+  scanner.reportNext = true;
+  Serial.print(F("SERVO angle=")); Serial.print(a);
+  Serial.print(F(" servo_cmd=")); Serial.println(constrain(SERVO_CENTER_DEG + SERVO_DIR * a + SERVO_TRIM_DEG, 0, 180));
+}
+
 // Execute one complete, upper-cased command line.
 void handleCommand(char *c) {
   bool ok = true;
@@ -1330,6 +1481,10 @@ void handleCommand(char *c) {
   else if (cmdIs(c, PSTR("DUMP_MAP")))       startMapDump();
   else if (cmdIs(c, PSTR("GO_HOME")))        requestMode(MODE_HOME);
   else if (cmdIs(c, PSTR("CALIBRATE")))      requestMode(MODE_CALIBRATE);
+  else if (cmdStarts(c, PSTR("CAL_STRAIGHT"))) startCalBurst(MODE_CAL_STRAIGHT, c + 12, CAL_DRIVE_MS);
+  else if (cmdStarts(c, PSTR("CAL_TURN")))   startCalBurst(MODE_CAL_TURN, c + 8, CAL_SPIN_MS);
+  else if (cmdStarts(c, PSTR("TRIM ")))      setTrim(c + 5);
+  else if (cmdStarts(c, PSTR("P ")))         pointSensor(c + 2);
   else if (cmdIs(c, PSTR("REPORT_STATUS")))  printStatus();
   else if (cmdIs(c, PSTR("FORCE_PAN")))      startPan(true);
   else if (cmdIs(c, PSTR("CLEAR_MAP")))      { clearMap(); clearScanCache(); }
@@ -1428,10 +1583,16 @@ void setup() {
 
   panServo.attach(PIN_SERVO, SERVO_MIN_US, SERVO_MAX_US);   // 2. servo to 0 deg (forward)
   scanner.currentDeg = PAN_MAX_DEG;                   // unknown start -> assume worst travel
-  commandServo(0, millis());
+  centerServo();
+  while (!servoSettled()) { }                         // boot-only, bounded (~210 ms)
+  // No position feedback exists on a hobby servo: "confirmed" = commanded to
+  // 0 deg AND the full worst-case travel + settle time has elapsed.
+  Serial.print(F("SERVO centered: confirmed at 0 deg (straight ahead, servo_cmd="));
+  Serial.print(SERVO_CENTER_DEG + SERVO_TRIM_DEG); Serial.println(F(")"));
 
   pose.x = pose.y = pose.th = 0; pose.odomCm = 0;     // 3. home pose (0,0,0)
   pose.lastMs = millis();
+  Serial.println(F("HOME SET"));                      // exact line required by spec
   clearMap(); clearScanCache();
   setProfile(PROFILE_SPEED);
 

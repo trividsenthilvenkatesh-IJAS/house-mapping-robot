@@ -13,7 +13,7 @@ and push the maps to GitHub.
 | `maps/` | Where maps are saved and committed. |
 
 Measured build (`arduino-cli compile --fqbn arduino:avr:uno`, AVR core 1.8.8, Servo 1.3.0):
-flash 23,416 B (72%), global RAM 992 B (48%), 1,056 B free for the stack.
+flash 25,376 B (78%), global RAM 998 B (48%), 1,050 B free for the stack.
 
 ---
 
@@ -43,8 +43,10 @@ Power notes:
   Servo current spikes reset the Uno.
 - On USB power alone the motors won't move. The boot DIAG line says
   "no pack - USB only".
+- The motor primitives (`applyMotors`, `stopMotors`) only set the pins and return. All timing is done with `millis()`.
 - The sketch refuses to compile if a motor PWM pin is 9/10, or if ECHO is not on 2/3.
 
+Servo API: `setServoAngle(angle)` takes robot-relative degrees, and `centerServo()` forces 0°.
 Pan convention: 0° = straight ahead, + = left, so −90…+90 covers 180°.
 "Servo 0°" at boot means *pointing forward*, which is servo command 90 (`SERVO_CENTER_DEG`).
 Set `SERVO_DIR = -1` if a positive angle turns the sensor right.
@@ -63,7 +65,9 @@ arduino-cli upload  --fqbn arduino:avr:uno -p /dev/ttyACM0 house_mapper
 ```
 
 First-run checklist (wheels off the floor):
-1. Open Serial Monitor at **115200** baud with line ending set to "Newline". You should see `DIAG …` lines, then `READY`.
+1. Open Serial Monitor at **115200** baud with line ending set to "Newline". You should see
+   `SERVO centered: confirmed at 0 deg …`, then `HOME SET`, then the `DIAG …` lines, then `READY`.
+   Send `P 90`, `P -90`, and `P 0` to check the servo direction and the readings.
 2. Check that `free_ram` is about 1000 and that `sensor_front_cm` matches a ruler.
 3. Send `START_MODE_SCAN`. The servo pans, then the wheels turn. If a side spins backwards, set
    `LEFT_MOTOR_INVERT` / `RIGHT_MOTOR_INVERT` to 1. If the robot turns the wrong way, swap them.
@@ -84,6 +88,10 @@ First-run checklist (wheels off the floor):
 | `CALIBRATE` | Measure sensor noise, straight speed, and spin rate |
 | `REPORT_STATUS` | One STATUS line now |
 | `FORCE_PAN` | Full pan now (interleaves safety looks if moving) |
+| `CAL_STRAIGHT <ms>` | Average 3 front distances, drive straight at `CAL_PWM` for `<ms>` (200–5000, default 1500), then print before/after cm and the cm/s estimate. Needs a wall ahead |
+| `CAL_TURN <ms>` | Pivot left at `CAL_PWM` for `<ms>` (default 1000). Measure the angle, then `DEG_PER_SEC_TURN = angle × 1000 / ms` |
+| `TRIM <-20..20>` | Left/right PWM balance (+ = more left power). Use it if `CAL_STRAIGHT` curves. Copy the value to `MOTOR_TRIM_DEFAULT` |
+| `P <angle>` | Idle only: point the sensor at a robot-relative angle (−90…90, 0 = ahead) and print one `PING angle= cm=` reading. `P 0` returns to normal |
 | Extras: `CLEAR_MAP`, `RESET_POSE`, `SET_CMPS <cm/s>`, `SET_DPS <deg/s>`, `HELP` | |
 
 Every command is answered with `OK <cmd>` or `ERR UNKNOWN_CMD <cmd>`. If the battery is
@@ -98,6 +106,7 @@ ROW 0 ????????..........####....????...
 MAP_END seq=3 rows=40 chk=48211
 STATUS ms=81234 mode=LAWN profile=speed sub=2 x=112.4 y=-30.1 th=88.0 odo=640 front=95 fage=120 bat=7.38 pwmL=180 pwmR=180 reads=950 ram=1010
 EVT MODE_DONE reason=LAWN_COMPLETE
+SERVO … / HOME SET / PING angle=… cm=… / TRIM now=… / CAL_STRAIGHT … / CAL_TURN …
 DIAG … / CAL … / HELP … / OK … / ERR … / READY
 ```
 - Cell chars: `?` unknown, `.` free, `o` occupied (seen once), `#` occupied (confirmed).
