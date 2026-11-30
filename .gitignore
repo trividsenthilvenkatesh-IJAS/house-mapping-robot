@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+# Secrets - never commit tokens
+.env
+.env.*
+# Arduino build output
+house_mapper/build/
+# Raw serial logs (opt-in with --log)
+*.log
+# Maps ARE committed (maps/ is tracked; maps/.gitkeep keeps the folder)

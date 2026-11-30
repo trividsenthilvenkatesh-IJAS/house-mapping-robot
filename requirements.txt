@@ -1,0 +1,5 @@
+pyserial>=3.5
+numpy>=1.24
+# Optional - PNG rendering (either one is enough; Pillow is preferred)
+Pillow>=10.0
+matplotlib>=3.7
