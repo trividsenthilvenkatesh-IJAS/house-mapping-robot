@@ -17,6 +17,56 @@ flash 25,376 B (78%), global RAM 998 B (48%), 1,050 B free for the stack.
 
 ---
 
+## Segment 1: foundation and manual Serial control
+
+`segments/house_mapper_segment1/house_mapper_segment1.ino` is a separate, standalone sketch
+(632 lines) for the first day of the build. Upload it **before** the full mapper.
+It has no mapping, exploration, or grid code. It only proves the robot starts safely and
+lets you drive it from your laptop to check wiring and tune numbers.
+
+Build: flash 13,032 B (40%), global RAM 318 B (15%), and zero sketch warnings with `--warnings all`.
+```bash
+arduino-cli compile --fqbn arduino:avr:uno segments/house_mapper_segment1
+arduino-cli upload  --fqbn arduino:avr:uno -p /dev/ttyACM0 segments/house_mapper_segment1
+```
+
+It uses the same pin map as the full sketch: left ENA/IN1/IN2 = D5/D7/D8, right ENB/IN3/IN4 = D6/D11/D12,
+servo D9, TRIG D4, ECHO D2, battery divider A0. Edit the lines tagged `EDIT THESE`.
+
+**Boot sequence:**
+1. Motors stopped.
+2. Servo centered, then `SERVO centered: confirmed at 0 deg`.
+3. 5 sensor warm-up pings.
+4. Battery voltage, with a low-battery warning.
+5. A brief motor check: left, right, then both at equal PWM. **Lift the wheels.** Set `ENABLE_STARTUP_MOTOR_CHECK 0` to skip it.
+6. `HOME SET`.
+7. A diagnostic block, then the help list.
+
+**Using it from a laptop:** in the Arduino IDE, open Tools > Serial Monitor. Pick **115200 baud** and the
+**Newline** line ending, then type commands and press Enter. Any serial terminal at 115200 8N1 also works.
+
+| Command | Action |
+|---|---|
+| `F` / `FORWARD [ms]` | Drive forward. Stops if something is closer than `OBSTACLE_STOP_CM` (checked every 60 ms) |
+| `B` / `BACK [ms]` | Drive backward |
+| `L` / `LEFT [ms]`, `R` / `RIGHT [ms]` | Pivot in place |
+| `S` / `STOP` | Stop everything, including calibration |
+| `C` / `CENTER` | Servo to 0° (straight ahead) |
+| `P <angle>` | Servo to a robot-relative −90…90 (+ = left) |
+| `D` / `DISTANCE` | Median-of-3 distance at the current servo angle |
+| `STATUS` | PWM, speed, trim, servo angle, battery, pose |
+| `SPEED <0-255>` | Drive PWM |
+| `CAL_STRAIGHT <ms>` | Distance before, a timed straight run, distance after, and cm/s |
+| `CAL_TURN <ms>` | Timed pivot. You measure the angle: deg/s = angle × 1000 / ms |
+| `TRIM <-20..20>` | Left/right balance (+ = more left power) |
+| `HELP` / `?` | Command list |
+
+Without `[ms]`, a move runs until `S`. It also stops on its own after 3 s with no new command
+(`ENABLE_COMMAND_TIMEOUT`). All timed moves use `millis()`. The motor primitives (`stopMotors`,
+`setMotorSpeeds`, `driveForward`, `driveReverse`, `pivotLeft`, `pivotRight`) set the pins and return.
+
+---
+
 ## 1. Hardware and wiring (edit the pins in section A1 of the sketch)
 
 Parts: an Uno-compatible board, an L298N-style dual H-bridge, 4 DC gear motors
